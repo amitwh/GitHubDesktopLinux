@@ -5,18 +5,20 @@ import { Dialog, DialogContent, DialogFooter } from '../dialog'
 import { Ref } from '../lib/ref'
 import { OkCancelButtonGroup } from '../dialog/ok-cancel-button-group'
 import { Repository } from '../../models/repository'
+import { IDeleteWorktreeOptions } from '../../models/worktree'
 import { Checkbox, CheckboxValue } from '../lib/checkbox'
 import type { WorktreeDirtyState } from '../../lib/git/worktree'
 
 interface IDeleteWorktreeDialogProps {
   readonly repository: Repository
   readonly worktreePath: string
+  readonly options: IDeleteWorktreeOptions
   readonly askForConfirmationOnWorktreeRemoval: boolean
   readonly dirtyState?: WorktreeDirtyState
   readonly onDeleteWorktree: (
     repository: Repository,
     worktreePath: string,
-    force?: boolean
+    options?: IDeleteWorktreeOptions
   ) => Promise<void>
   readonly onConfirmWorktreeRemovalChanged: (value: boolean) => void
   readonly onDismissed: () => void
@@ -62,14 +64,23 @@ export class DeleteWorktreeDialog extends React.Component<
   }
 
   public render() {
+    const isMissing = this.props.options.isMissing === true
     const name = Path.basename(this.props.worktreePath)
     const ds = this.props.dirtyState ?? { modifiedCount: 0, untrackedCount: 0 }
     const isDirty = ds.modifiedCount > 0 || ds.untrackedCount > 0
 
+    const title = isMissing
+      ? __DARWIN__
+        ? 'Remove Missing Worktree'
+        : 'Remove missing worktree'
+      : __DARWIN__
+      ? 'Delete Worktree'
+      : 'Delete worktree'
+
     return (
       <Dialog
         id="delete-worktree"
-        title={__DARWIN__ ? 'Delete Worktree' : 'Delete worktree'}
+        title={title}
         type="warning"
         onSubmit={this.onSubmit}
         onDismissed={this.props.onDismissed}
@@ -82,7 +93,16 @@ export class DeleteWorktreeDialog extends React.Component<
       >
         <DialogContent>
           <p id="delete-worktree-confirmation">
-            Are you sure you want to delete the worktree <Ref>{name}</Ref>?
+            {isMissing ? (
+              <>
+                The folder for the worktree <Ref>{name}</Ref> no longer exists.
+                Remove it from this repository?
+              </>
+            ) : (
+              <>
+                Are you sure you want to delete the worktree <Ref>{name}</Ref>?
+              </>
+            )}
           </p>
           {isDirty ? (
             <p className="dirty-warning" role="note">
@@ -100,18 +120,23 @@ export class DeleteWorktreeDialog extends React.Component<
               onChange={this.onForceConfirmChanged}
             />
           ) : null}
-          <Checkbox
-            label="Do not show this message again"
-            value={
-              this.state.confirmWorktreeRemoval
-                ? CheckboxValue.Off
-                : CheckboxValue.On
-            }
-            onChange={this.onConfirmWorktreeRemovalChanged}
-          />
+          {!isMissing && (
+            <Checkbox
+              label="Do not show this message again"
+              value={
+                this.state.confirmWorktreeRemoval
+                  ? CheckboxValue.Off
+                  : CheckboxValue.On
+              }
+              onChange={this.onConfirmWorktreeRemovalChanged}
+            />
+          )}
         </DialogContent>
         <DialogFooter>
-          <OkCancelButtonGroup destructive={true} okButtonText="Delete" />
+          <OkCancelButtonGroup
+            destructive={true}
+            okButtonText={isMissing ? 'Remove' : 'Delete'}
+          />
         </DialogFooter>
       </Dialog>
     )
@@ -142,7 +167,10 @@ export class DeleteWorktreeDialog extends React.Component<
     await this.props.onDeleteWorktree(
       this.props.repository,
       this.props.worktreePath,
-      isDirty
+      {
+        ...this.props.options,
+        force: this.props.options?.force === true || isDirty,
+      }
     )
     this.props.onDismissed()
   }

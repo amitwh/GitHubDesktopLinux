@@ -1,7 +1,8 @@
 import * as Path from 'path'
 
 import { IMenuItem } from '../../lib/menu-item'
-import { clipboard } from 'electron'
+import { writeClipboardText } from '../main-process-proxy'
+import { isRepositoryAffectedByAssistedCommit } from '../../lib/git/repository-operation'
 
 interface IWorktreeContextMenuConfig {
   readonly path: string
@@ -26,24 +27,26 @@ export function generateWorktreeContextMenuItems(
     onUnlockWorktree,
   } = config
   const name = Path.basename(path)
+  const canMutate =
+    !isMainWorktree && !isLocked && !isRepositoryAffectedByAssistedCommit(path)
   const items = new Array<IMenuItem>()
 
   if (onRenameWorktree !== undefined) {
     items.push({
       label: 'Rename…',
       action: () => onRenameWorktree(path),
-      enabled: !isMainWorktree && !isLocked,
+      enabled: canMutate,
     })
   }
 
   items.push({
     label: __DARWIN__ ? 'Copy Worktree Name' : 'Copy worktree name',
-    action: () => clipboard.writeText(name),
+    action: () => writeClipboardText(name),
   })
 
   items.push({
     label: __DARWIN__ ? 'Copy Worktree Path' : 'Copy worktree path',
-    action: () => clipboard.writeText(path),
+    action: () => writeClipboardText(path),
   })
 
   items.push({ type: 'separator' })
@@ -70,7 +73,7 @@ export function generateWorktreeContextMenuItems(
     items.push({
       label: 'Delete…',
       action: () => onRemoveWorktree(path),
-      enabled: !isMainWorktree && !isLocked,
+      enabled: canMutate,
     })
   }
 

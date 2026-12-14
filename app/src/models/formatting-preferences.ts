@@ -1,5 +1,4 @@
 import { format } from 'date-fns'
-import { enableFormattingPreferences } from '../lib/feature-flag'
 
 // `location` and `localStorage` are only available in the renderer process.
 // This module is also imported by the main process (via app-store → format-date
@@ -351,10 +350,6 @@ const preferAbsoluteDatesKey = 'preferAbsoluteDates'
  * Defaults to false (i.e., relative time is shown by default).
  */
 export function getPreferAbsoluteDates(): boolean {
-  if (!enableFormattingPreferences()) {
-    return false
-  }
-
   return getLocalStorage()?.getItem(preferAbsoluteDatesKey) === '1'
 }
 

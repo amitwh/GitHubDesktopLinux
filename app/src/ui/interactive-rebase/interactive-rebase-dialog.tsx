@@ -142,7 +142,7 @@ export class InteractiveRebaseDialog extends React.Component<
       )
 
       this.props.onDismissed()
-    } catch (err) {
+    } catch {
       this.setState({ rebasing: false })
     }
   }

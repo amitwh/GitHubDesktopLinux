@@ -1,151 +1,191 @@
 import assert from 'node:assert'
-import { describe, it } from 'node:test'
+import { afterEach, beforeEach, describe, it } from 'node:test'
 import * as React from 'react'
-import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'fs'
-import { tmpdir } from 'os'
-import { join } from 'path'
 
-import { WorktreeListItem } from '../../../src/ui/worktrees/worktree-list-item'
-import { IMatches } from '../../../src/lib/fuzzy-find'
 import { WorktreeEntry } from '../../../src/models/worktree'
-import { render, screen } from '../../helpers/ui/render'
+import {
+  WorktreeListItem,
+  renderWorktreeListItemTooltip,
+} from '../../../src/ui/worktrees/worktree-list-item'
+import { IMatches } from '../../../src/lib/fuzzy-find'
+import { enableAccessibleListToolTips } from '../../../src/lib/feature-flag'
+import { fireEvent, render, screen } from '../../helpers/ui/render'
+import {
+  advanceTimersBy,
+  enableTestTimers,
+  resetTestTimers,
+} from '../../helpers/ui/timers'
 
 const noMatches: IMatches = { title: [], subtitle: [] }
 
-function makeEntry(overrides: Partial<WorktreeEntry>): WorktreeEntry {
+function worktree(overrides: Partial<WorktreeEntry> = {}): WorktreeEntry {
   return {
-    path: '/path/to/repo',
+    path: '/repo-feature',
     head: 'abc1234abc1234abc1234abc1234abc1234abc123',
-    branch: 'refs/heads/main',
+    branch: 'refs/heads/feature',
     isDetached: false,
-    type: 'main',
+    type: 'linked',
     isLocked: false,
     isPrunable: false,
     ...overrides,
   }
 }
 
+function renderItem(entry: WorktreeEntry, isCurrentWorktree = false) {
+  return render(
+    <WorktreeListItem
+      worktree={entry}
+      isCurrentWorktree={isCurrentWorktree}
+      matches={noMatches}
+    />
+  )
+}
+
 describe('WorktreeListItem', () => {
-  it('renders a Locked badge when the worktree is locked', () => {
-    render(
-      <WorktreeListItem
-        worktree={makeEntry({
-          type: 'linked',
-          path: '/path/to/locked-wt',
-          isLocked: true,
-        })}
-        isCurrentWorktree={false}
-        matches={noMatches}
-      />
-    )
-
-    assert.ok(screen.getByText('Locked') !== null)
+  beforeEach(() => {
+    enableTestTimers(['setTimeout'])
   })
 
-  it('does not render a Locked badge when the worktree is not locked', () => {
-    render(
-      <WorktreeListItem
-        worktree={makeEntry({
-          type: 'linked',
-          path: '/path/to/repo',
-          isLocked: false,
-        })}
-        isCurrentWorktree={false}
-        matches={noMatches}
-      />
-    )
-
-    assert.equal(screen.queryByText('Locked'), null)
+  afterEach(() => {
+    resetTestTimers()
   })
 
-  it('renders a Stale badge when the worktree directory is missing', () => {
-    const missingPath = join(
-      mkdtempSync(join(tmpdir(), 'ghd-wt-stale-')),
-      'missing-wt'
-    )
+  it('renders the folder name and branch', () => {
+    renderItem(worktree())
 
-    render(
-      <WorktreeListItem
-        worktree={makeEntry({ type: 'linked', path: missingPath })}
-        isCurrentWorktree={false}
-        matches={noMatches}
-      />
-    )
-
-    assert.ok(screen.getByText(/Stale/) !== null)
+    assert.notEqual(screen.queryByText('repo-feature'), null)
+    assert.notEqual(screen.queryByText('feature'), null)
   })
 
-  it('renders the formatted size when sizeBytes is provided', () => {
-    render(
-      <WorktreeListItem
-        worktree={makeEntry({ type: 'linked', path: '/path/to/wt' })}
-        isCurrentWorktree={false}
-        matches={noMatches}
-        sizeBytes={1_500_000}
-      />
-    )
+  it('marks a worktree whose folder is gone', () => {
+    renderItem(worktree({ isPrunable: true }))
 
-    assert.ok(screen.getByText(/1\.4 MB/) !== null)
+    assert.notEqual(screen.queryByText('(missing)'), null)
   })
 
-  it('renders the formatted size in bytes for small sizes', () => {
-    render(
-      <WorktreeListItem
-        worktree={makeEntry({ type: 'linked', path: '/path/to/wt' })}
-        isCurrentWorktree={false}
-        matches={noMatches}
-        sizeBytes={512}
-      />
-    )
+  it('leaves an ordinary worktree unmarked', () => {
+    renderItem(worktree())
 
-    assert.ok(screen.getByText(/512 B/) !== null)
+    assert.equal(screen.queryByText('(missing)'), null)
   })
 
-  it('renders an em-dash when sizeBytes is null', () => {
-    render(
-      <WorktreeListItem
-        worktree={makeEntry({ type: 'linked', path: '/path/to/wt' })}
-        isCurrentWorktree={false}
-        matches={noMatches}
-        sizeBytes={null}
-      />
-    )
+  it('still shows the branch of a missing worktree', () => {
+    renderItem(worktree({ isPrunable: true }))
 
-    assert.ok(screen.getByText('—') !== null)
+    assert.notEqual(screen.queryByText('feature'), null)
   })
 
-  it('does not render a Stale badge when the worktree directory exists', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'ghd-wt-present-'))
-    try {
-      render(
-        <WorktreeListItem
-          worktree={makeEntry({ type: 'linked', path: dir })}
-          isCurrentWorktree={false}
-          matches={noMatches}
-        />
-      )
+  it('keeps the missing marker out of the truncating name element', () => {
+    renderItem(worktree({ isPrunable: true }))
 
-      assert.equal(screen.queryByText(/Stale/), null)
-    } finally {
-      rmSync(dir, { recursive: true, force: true })
+    const marker = screen.getByText('(missing)')
+    const name = screen.getByText('repo-feature')
+
+    assert.equal(marker.closest('.name'), null)
+    assert.notEqual(name.closest('.name'), null)
+  })
+
+  it('shows the unified tooltip on hover with name, path, and branch', () => {
+    const entry = worktree({
+      path: '/Users/octocat/dev/very-long-worktree-name',
+      branch: 'refs/heads/feature/nested-branch',
+    })
+    const view = renderItem(entry)
+    const row = view.container.querySelector('.worktrees-list-item')
+
+    assert.notEqual(row, null)
+    if (row === null) {
+      throw new Error('Expected worktree row to be rendered')
     }
+
+    fireEvent.mouseEnter(row, { clientX: 20, clientY: 20 })
+    fireEvent.mouseMove(row, { clientX: 20, clientY: 20 })
+    advanceTimersBy(400)
+
+    const tooltip = document.body.querySelector('.worktree-list-item-tooltip')
+    if (enableAccessibleListToolTips()) {
+      assert.equal(tooltip, null)
+      return
+    }
+
+    assert.notEqual(tooltip, null)
+    assert.ok(tooltip?.textContent?.includes('very-long-worktree-name'))
+    assert.ok(tooltip?.textContent?.includes(entry.path))
+    assert.ok(tooltip?.textContent?.includes('feature/nested-branch'))
+    assert.equal(tooltip?.textContent?.includes('refs/heads/'), false)
+  })
+})
+
+describe('renderWorktreeListItemTooltip', () => {
+  it('renders full worktree name, full path, and stripped branch name', () => {
+    const entry = worktree({
+      path: '/Users/octocat/projects/my-worktree',
+      branch: 'refs/heads/feature/nested',
+    })
+    const { container } = render(renderWorktreeListItemTooltip(entry))
+
+    const rows = Array.from(
+      container.querySelectorAll('.worktree-list-item-tooltip > div')
+    ).map(row => ({
+      label: row.querySelector('.label')?.textContent?.trim(),
+      value: row.querySelector('.value')?.textContent,
+    }))
+
+    assert.deepEqual(rows, [
+      { label: 'Name:', value: 'my-worktree' },
+      { label: 'Path:', value: '/Users/octocat/projects/my-worktree' },
+      { label: 'Branch:', value: 'feature/nested' },
+    ])
   })
 
-  it('renders the size in gigabytes for very large worktrees', () => {
-    render(
-      <WorktreeListItem
-        worktree={makeEntry({ type: 'linked', path: '/path/to/wt' })}
-        isCurrentWorktree={false}
-        matches={noMatches}
-        sizeBytes={5 * 1024 ** 3}
-      />
+  it('shows Commit and full HEAD SHA when HEAD is detached', () => {
+    const sha = '0123456789abcdef0123456789abcdef01234567'
+    const entry = worktree({
+      branch: null,
+      isDetached: true,
+      head: sha,
+    })
+    const { container } = render(renderWorktreeListItemTooltip(entry))
+
+    const rows = Array.from(
+      container.querySelectorAll('.worktree-list-item-tooltip > div')
+    ).map(row => ({
+      label: row.querySelector('.label')?.textContent?.trim(),
+      value: row.querySelector('.value')?.textContent,
+    }))
+
+    assert.deepEqual(rows, [
+      { label: 'Name:', value: 'repo-feature' },
+      { label: 'Path:', value: '/repo-feature' },
+      { label: 'Commit:', value: sha },
+    ])
+  })
+
+  it('includes (missing) in the name when the worktree is prunable', () => {
+    const entry = worktree({ isPrunable: true })
+    const { container } = render(renderWorktreeListItemTooltip(entry))
+
+    const nameRow = container.querySelector('.worktree-list-item-tooltip > div')
+    assert.equal(
+      nameRow?.querySelector('.value')?.textContent,
+      'repo-feature (missing)'
     )
-
-    assert.ok(screen.getByText(/5\.0 GB/) !== null)
   })
 
-  // Used in the helper above; silence the unused-import lint warning
-  // for writeFileSync/mkdirSync (kept for parity with future tests).
-  void writeFileSync
-  void mkdirSync
+  it('omits the Branch/Commit row when neither branch nor head is present', () => {
+    const entry = worktree({ branch: null, head: '' })
+    const { container } = render(renderWorktreeListItemTooltip(entry))
+
+    const rows = Array.from(
+      container.querySelectorAll('.worktree-list-item-tooltip > div')
+    ).map(row => ({
+      label: row.querySelector('.label')?.textContent?.trim(),
+      value: row.querySelector('.value')?.textContent,
+    }))
+
+    assert.deepEqual(rows, [
+      { label: 'Name:', value: 'repo-feature' },
+      { label: 'Path:', value: '/repo-feature' },
+    ])
+  })
 })

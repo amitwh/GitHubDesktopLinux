@@ -6,6 +6,7 @@ import { DeleteWorktreeDialog } from '../../../src/ui/worktrees/delete-worktree-
 import { render, screen, fireEvent } from '../../helpers/ui/render'
 import { Repository } from '../../../src/models/repository'
 import type { WorktreeDirtyState } from '../../../src/lib/git/worktree'
+import type { IDeleteWorktreeOptions } from '../../../src/models/worktree'
 
 let restoreIpcSend: (() => void) | null = null
 
@@ -50,6 +51,7 @@ describe('DeleteWorktreeDialog', () => {
       <DeleteWorktreeDialog
         repository={repo}
         worktreePath={worktreePath}
+        options={{}}
         askForConfirmationOnWorktreeRemoval={true}
         dirtyState={dirtyState}
         onDeleteWorktree={async () => {}}
@@ -71,6 +73,7 @@ describe('DeleteWorktreeDialog', () => {
       <DeleteWorktreeDialog
         repository={repo}
         worktreePath={worktreePath}
+        options={{}}
         askForConfirmationOnWorktreeRemoval={true}
         dirtyState={dirtyState}
         onDeleteWorktree={async () => {}}
@@ -87,6 +90,7 @@ describe('DeleteWorktreeDialog', () => {
       <DeleteWorktreeDialog
         repository={repo}
         worktreePath={worktreePath}
+        options={{}}
         askForConfirmationOnWorktreeRemoval={true}
         onDeleteWorktree={async () => {}}
         onConfirmWorktreeRemovalChanged={() => {}}
@@ -104,14 +108,19 @@ describe('DeleteWorktreeDialog', () => {
     }
     let lastForceArg: boolean | undefined
 
-    const onDelete = async (_r: Repository, _p: string, force?: boolean) => {
-      lastForceArg = force
+    const onDelete = async (
+      _r: Repository,
+      _p: string,
+      options?: IDeleteWorktreeOptions
+    ) => {
+      lastForceArg = options?.force
     }
 
     render(
       <DeleteWorktreeDialog
         repository={repo}
         worktreePath={worktreePath}
+        options={{}}
         askForConfirmationOnWorktreeRemoval={true}
         dirtyState={dirtyState}
         onDeleteWorktree={onDelete}
@@ -148,14 +157,19 @@ describe('DeleteWorktreeDialog', () => {
     }
     let lastForceArg: boolean | undefined
 
-    const onDelete = async (_r: Repository, _p: string, force?: boolean) => {
-      lastForceArg = force
+    const onDelete = async (
+      _r: Repository,
+      _p: string,
+      options?: IDeleteWorktreeOptions
+    ) => {
+      lastForceArg = options?.force
     }
 
     render(
       <DeleteWorktreeDialog
         repository={repo}
         worktreePath={worktreePath}
+        options={{}}
         askForConfirmationOnWorktreeRemoval={true}
         dirtyState={dirtyState}
         onDeleteWorktree={onDelete}

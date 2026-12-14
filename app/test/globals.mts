@@ -14,6 +14,8 @@ Object.assign(globalThis, {
   __APP_VERSION__: packageInfo.version,
   __RELEASE_CHANNEL__: 'development',
   __UPDATES_URL__: '',
+  __CHANGELOG_URL__:
+    'https://central.github.com/deployments/desktop/desktop/changelog.json',
   __SHA__: 'test',
   __DARWIN__: process.platform === 'darwin',
   __WIN32__: process.platform === 'win32',
@@ -42,7 +44,6 @@ Object.assign(globalThis, {
 
 mock.module('electron', {
   namedExports: {
-    clipboard: { writeText: () => {} },
     shell: {
       // Consumed through `app-shell`'s `openPath`, which binds this eagerly at
       // import time, so it has to exist here for tests to be able to mock it.

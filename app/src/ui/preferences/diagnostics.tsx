@@ -74,7 +74,7 @@ export class Diagnostics extends React.Component<
     // independent of window/Electron globals at module-load time.
     try {
       this.setState({ logDirectory: getLogDirectoryPath() })
-    } catch (e) {
+    } catch {
       this.setState({ logDirectory: null })
     }
   }
