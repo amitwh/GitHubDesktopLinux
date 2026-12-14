@@ -552,7 +552,7 @@ export function buildDefaultMenuTemplate({
       },
       separator,
       {
-        label: __DARWIN__ ? 'Resolve Conflicts…' : 'Resolve &conflicts…',
+        label: __DARWIN__ ? 'Resolve Conflicts…' : 'Resolve co&nflicts…',
         id: 'resolve-conflicts',
         click: emit('resolve-conflicts'),
       },
