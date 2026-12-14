@@ -184,3 +184,9 @@ type Length<T extends any[]> = T extends { length: infer L } ? L : never
 
 /** Obtain the the number of parameters of a function type */
 type ParameterCount<T extends (...args: any) => any> = Length<Parameters<T>>
+
+// Font packages ship plain .css files that are imported for their side
+// effects (bundled by webpack's css loaders). TypeScript >= 5.9 (TS2882)
+// requires ambient declarations for side-effect imports that have no
+// matching module.
+declare module '@fontsource/jetbrains-mono/*.css'
