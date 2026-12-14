@@ -27,10 +27,12 @@ export interface IGiteaUser {
 /**
  * Maps a Gitea repository payload onto the app's IAPIRepository shape.
  *
- * Gitea uses GitHub-compatible field names for these properties. The object
- * is cast to IAPIRepository because the upstream interface carries a few
- * GitHub-only fields that carry no meaning for Gitea and are left undefined;
- * consumers in the clone flow only read the fields mapped here.
+ * Gitea uses GitHub-compatible field names for these properties, including
+ * the ssh_url, pushed_at and has_issues fields the interface requires. The
+ * object is cast to IAPIRepository because it also carries full_name and
+ * description, which Gitea provides but the upstream interface omits; any
+ * field missing from the payload stays undefined and consumers in the clone
+ * flow only read the fields mapped here.
  */
 export function mapGiteaRepository(repo: any): IAPIRepository {
   return {
@@ -44,6 +46,9 @@ export function mapGiteaRepository(repo: any): IAPIRepository {
     default_branch: repo.default_branch,
     description: repo.description,
     archived: repo.archived,
+    ssh_url: repo.ssh_url,
+    pushed_at: repo.pushed_at,
+    has_issues: repo.has_issues,
   } as IAPIRepository
 }
 

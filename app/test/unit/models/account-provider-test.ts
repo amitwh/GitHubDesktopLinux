@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { describe, it } from 'node:test'
 import {
   Account,
   isGiteaAccount,
@@ -33,25 +35,25 @@ const giteaAccountWithProvider = () =>
 
 describe('Account provider discriminator', () => {
   it('defaults to GitHub (not Gitea) when provider is absent', () => {
-    expect(isGiteaAccount(giteaAccount())).toBe(false)
+    assert.strictEqual(isGiteaAccount(giteaAccount()), false)
   })
 
   it('marks provider=gitea accounts as Gitea', () => {
-    expect(isGiteaAccount(giteaAccountWithProvider())).toBe(true)
+    assert.strictEqual(isGiteaAccount(giteaAccountWithProvider()), true)
   })
 
   it('withToken preserves provider', () => {
     const refreshed = giteaAccountWithProvider().withToken('tok2')
 
-    expect(refreshed.provider).toEqual('gitea')
-    expect(isGiteaAccount(refreshed)).toBe(true)
-    expect(refreshed.token).toEqual('tok2')
+    assert.strictEqual(refreshed.provider, 'gitea')
+    assert.strictEqual(isGiteaAccount(refreshed), true)
+    assert.strictEqual(refreshed.token, 'tok2')
   })
 
   it('withToken on a GitHub account yields a non-gitea account', () => {
     const refreshed = giteaAccount().withToken('tok2')
 
-    expect(refreshed.provider).toBeUndefined()
-    expect(isGiteaAccount(refreshed)).toBe(false)
+    assert.strictEqual(refreshed.provider, undefined)
+    assert.strictEqual(isGiteaAccount(refreshed), false)
   })
 })
