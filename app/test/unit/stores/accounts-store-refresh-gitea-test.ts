@@ -24,8 +24,7 @@ describe('AccountsStore — gitea persistence + refresh', () => {
     email: 'amit@example.com',
   }
 
-  const ok = (data: any) =>
-    new Response(JSON.stringify(data), { status: 200 })
+  const ok = (data: any) => new Response(JSON.stringify(data), { status: 200 })
 
   const users = JSON.stringify([
     {
@@ -67,7 +66,6 @@ describe('AccountsStore — gitea persistence + refresh', () => {
         getHTMLURL: (endpoint: string) => endpoint,
       },
     })
-
     ;({ AccountsStore } = await import(
       '../../../src/lib/stores/accounts-store'
     ))

@@ -1,9 +1,6 @@
 import assert from 'node:assert'
 import { describe, it } from 'node:test'
-import {
-  Account,
-  isGiteaAccount,
-} from '../../../src/models/account'
+import { Account, isGiteaAccount } from '../../../src/models/account'
 
 const giteaAccount = () =>
   new Account(

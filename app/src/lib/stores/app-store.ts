@@ -10129,6 +10129,16 @@ export class AppStore extends TypedBaseStore<IAppState> {
   }
 
   /**
+   * Add an account built from a verified Gitea personal access token, or
+   * refresh an existing identity for the same endpoint and login.
+   *
+   * This shouldn't be called directly. See 'Dispatcher'.
+   */
+  public _addGiteaAccount(account: Account): Promise<Account | null> {
+    return this.accountsStore.addAccount(account)
+  }
+
+  /**
    * Assign an account to a repository, or clear its assignment.
    *
    * @param endpoint The endpoint of the account to assign. Required when

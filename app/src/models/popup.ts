@@ -140,6 +140,7 @@ export enum PopupType {
   ResolveConflicts = 'ResolveConflicts',
   InteractiveRebase = 'InteractiveRebase',
   SubmoduleManagement = 'SubmoduleManagement',
+  GiteaSignIn = 'gitea-sign-in',
 }
 
 interface IBasePopup {
@@ -616,4 +617,5 @@ export type PopupDetail =
       branchName: string
     }
   | { type: PopupType.SubmoduleManagement; repository: Repository }
+  | { type: PopupType.GiteaSignIn }
 export type Popup = IBasePopup & PopupDetail

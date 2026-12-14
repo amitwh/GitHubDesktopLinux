@@ -625,7 +625,14 @@ async function updatedAccount(account: Account): Promise<Account> {
       user.login,
       account.endpoint,
       account.token,
-      [{ email: user.email, verified: true, primary: true, visibility: 'public' }],
+      [
+        {
+          email: user.email,
+          verified: true,
+          primary: true,
+          visibility: 'public',
+        },
+      ],
       user.avatar_url,
       user.id,
       user.full_name,

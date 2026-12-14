@@ -195,6 +195,12 @@ export function buildDefaultMenuTemplate({
         accelerator: 'CmdOrCtrl+Shift+O',
         click: emit('clone-repository'),
       },
+      separator,
+      {
+        label: __DARWIN__ ? 'Add Gitea Account…' : 'Add &Gitea account…',
+        id: 'add-gitea-account',
+        click: emit('add-gitea-account'),
+      },
       ...(__LINUX__
         ? ([
             {

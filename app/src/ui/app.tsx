@@ -94,6 +94,7 @@ import { AddExistingRepository, CreateRepository } from './add-repository'
 import { CloneRepository } from './clone-repository'
 import { CreateBranch } from './create-branch'
 import { SignIn } from './sign-in'
+import { PatSignIn } from './gitea/pat-sign-in'
 import { InstallGit } from './install-git'
 import { EditorError } from './editor'
 import { CopilotAppNotFoundDialog } from './copilot-app/copilot-app-not-found-dialog'
@@ -592,6 +593,10 @@ export class App extends React.Component<IAppProps, IAppState> {
         })
       case 'clone-repository':
         return this.showCloneRepo()
+      case 'add-gitea-account':
+        return this.props.dispatcher.showPopup({
+          type: PopupType.GiteaSignIn,
+        })
       case 'show-about':
         return this.showAbout()
       case 'go-to-commit-message':
@@ -2340,6 +2345,14 @@ export class App extends React.Component<IAppProps, IAppState> {
             onDismissed={onPopupDismissedFn}
           />
         )
+      case PopupType.GiteaSignIn:
+        return (
+          <PatSignIn
+            key="gitea-sign-in"
+            onSubmit={this.onGiteaSignInSubmit}
+            onDismissed={onPopupDismissedFn}
+          />
+        )
       case PopupType.AddRepository:
         return (
           <AddExistingRepository
@@ -3810,6 +3823,10 @@ export class App extends React.Component<IAppProps, IAppState> {
 
   private onConfirmDeleteCopilotBYOKProvider = (provider: IBYOKProvider) => {
     this.props.dispatcher.deleteCopilotBYOKProvider(provider.id)
+  }
+
+  private onGiteaSignInSubmit = (endpoint: string, token: string) => {
+    return this.props.dispatcher.addGiteaAccount(endpoint, token)
   }
 
   private showAcknowledgements = () => {

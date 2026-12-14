@@ -25,8 +25,7 @@ const giteaRepo = {
   owner: { login: 'amit', id: 1, avatar_url: '' },
 }
 
-const ok = (data: any) =>
-  new Response(JSON.stringify(data), { status: 200 })
+const ok = (data: any) => new Response(JSON.stringify(data), { status: 200 })
 
 describe('GiteaAPI', () => {
   let fetchMock: Mock<typeof globalThis.fetch>

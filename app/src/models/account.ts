@@ -165,5 +165,4 @@ export const isEnterpriseAccount = (account: Account) =>
  * Used by this fork's Gitea integration to dispatch API requests, repository
  * loading, and account refreshes to the GiteaAPI client.
  */
-export const isGiteaAccount = (account: Account) =>
-  account.provider === 'gitea'
+export const isGiteaAccount = (account: Account) => account.provider === 'gitea'

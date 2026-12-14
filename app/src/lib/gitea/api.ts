@@ -53,14 +53,14 @@ export function mapGiteaRepository(repo: any): IAPIRepository {
 }
 
 export class GiteaAPI {
+  public static fromAccount(account: Account): GiteaAPI {
+    return new GiteaAPI(account.endpoint, account.token)
+  }
+
   public constructor(
     private readonly endpoint: string,
     private readonly token: string
   ) {}
-
-  public static fromAccount(account: Account): GiteaAPI {
-    return new GiteaAPI(account.endpoint, account.token)
-  }
 
   private async request<T>(path: string): Promise<T> {
     const res = await fetch(`${this.endpoint}${path}`, {
@@ -68,9 +68,7 @@ export class GiteaAPI {
     })
 
     if (!res.ok) {
-      throw new Error(
-        `Gitea API request failed (${res.status}) for ${path}`
-      )
+      throw new Error(`Gitea API request failed (${res.status}) for ${path}`)
     }
 
     return res.json() as Promise<T>

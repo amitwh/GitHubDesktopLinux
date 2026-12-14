@@ -49,6 +49,7 @@ import {
   GitResetMode,
 } from '../../lib/git'
 import { isGitOnPath } from '../../lib/is-git-on-path'
+import { GiteaAPI } from '../../lib/gitea'
 import {
   IOpenRepositoryFromURLAction,
   IUnknownAction,
@@ -1549,6 +1550,57 @@ export class Dispatcher {
   ): Promise<void> {
     this.appStore._beginSignInForAccount(endpoint, login, resultCallback)
     await this.appStore._showPopup({ type: PopupType.SignIn })
+  }
+
+  /**
+   * Sign in to a Gitea server with a personal access token (PAT): verify the
+   * token against the server, store the resulting account, and close the
+   * sign-in popup.
+   *
+   * Throws on verification or storage failure so the sign-in dialog can
+   * surface the error inline.
+   *
+   * @param endpoint The Gitea API endpoint, including the `/api/v1` base path
+   *                 (as normalized by the sign-in dialog).
+   */
+  public async addGiteaAccount(endpoint: string, token: string): Promise<void> {
+    const api = new GiteaAPI(endpoint, token)
+    const user = await api.fetchGiteaUser()
+
+    const account = new Account(
+      user.login,
+      endpoint,
+      token,
+      [
+        {
+          email: user.email,
+          verified: true,
+          primary: true,
+          visibility: 'public',
+        },
+      ],
+      user.avatar_url,
+      user.id,
+      user.full_name,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      'gitea'
+    )
+
+    const stored = await this.appStore._addGiteaAccount(account)
+
+    if (stored === null) {
+      // The accounts store has already surfaced the storage failure; throw
+      // so the sign-in dialog reports it inline instead of closing.
+      throw new Error(
+        'Unable to save your Gitea credentials. Please try signing in again.'
+      )
+    }
+
+    this.closePopup(PopupType.GiteaSignIn)
   }
 
   /**

@@ -63,7 +63,6 @@ describe('ApiRepositoriesStore — gitea dispatch', () => {
         getHTMLURL: (endpoint: string) => endpoint,
       },
     })
-
     ;({ ApiRepositoriesStore } = await import(
       '../../../src/lib/stores/api-repositories-store'
     ))

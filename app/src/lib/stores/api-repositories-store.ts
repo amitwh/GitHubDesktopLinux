@@ -2,11 +2,7 @@ import { BaseStore } from './base-store'
 import { AccountsStore } from './accounts-store'
 import { IAPIRepository, API } from '../api'
 import { GiteaAPI } from '../gitea'
-import {
-  Account,
-  accountEquals,
-  isGiteaAccount,
-} from '../../models/account'
+import { Account, accountEquals, isGiteaAccount } from '../../models/account'
 import { merge } from '../merge'
 
 /**
