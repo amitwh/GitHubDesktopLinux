@@ -8,6 +8,7 @@ interface IWorktreeContextMenuConfig {
   readonly path: string
   readonly isMainWorktree: boolean
   readonly isLocked: boolean
+  readonly onOpenInTerminal?: () => void
   readonly onRenameWorktree?: (path: string) => void
   readonly onRemoveWorktree?: (path: string) => void
   readonly onLockWorktree?: (path: string) => void
@@ -21,6 +22,7 @@ export function generateWorktreeContextMenuItems(
     path,
     isMainWorktree,
     isLocked,
+    onOpenInTerminal,
     onRenameWorktree,
     onRemoveWorktree,
     onLockWorktree,
@@ -48,6 +50,13 @@ export function generateWorktreeContextMenuItems(
     label: __DARWIN__ ? 'Copy Worktree Path' : 'Copy worktree path',
     action: () => writeClipboardText(path),
   })
+
+  if (onOpenInTerminal !== undefined) {
+    items.push({
+      label: __DARWIN__ ? 'Open in Terminal' : 'Open in terminal',
+      action: () => onOpenInTerminal(),
+    })
+  }
 
   items.push({ type: 'separator' })
 

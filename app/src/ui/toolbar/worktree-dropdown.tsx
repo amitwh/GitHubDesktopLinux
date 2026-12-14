@@ -98,6 +98,9 @@ export class WorktreeDropdown extends React.Component<
       path: worktree.path,
       isMainWorktree: worktree.type === 'main',
       isLocked: worktree.isLocked,
+      onOpenInTerminal: () => {
+        void this.props.dispatcher.openShell(worktree.path)
+      },
       onRenameWorktree: this.onRenameWorktree,
       onRemoveWorktree: this.onRemoveWorktree,
       onLockWorktree: this.onLockWorktree,
@@ -164,6 +167,9 @@ export class WorktreeDropdown extends React.Component<
       path: currentWorktree.path,
       isMainWorktree: isMain,
       isLocked: currentWorktree.isLocked,
+      onOpenInTerminal: () => {
+        void this.props.dispatcher.openShell(currentWorktree.path)
+      },
       onRemoveWorktree: isMain ? undefined : this.onRemoveWorktree,
       onLockWorktree: isMain ? undefined : this.onLockWorktree,
       onUnlockWorktree: isMain ? undefined : this.onUnlockWorktree,
