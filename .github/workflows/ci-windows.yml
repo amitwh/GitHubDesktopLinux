@@ -8,7 +8,8 @@ name: CI — Windows
 #
 # Outputs:
 #   - windows-packages-x64 / -arm64 workflow artifacts containing the
-#     Squirrel installer .exe + standalone .zip produced by yarn package
+#     Squirrel installer .exe + MSI + .nupkg + standalone .zip produced by
+#     npm run package
 #     under dist/, with the GitHub Desktop Plus product name applied via
 #     the DESKTOP_BUILD_TARGET=windows env-var picked up by
 #     app/package-info.ts::getProductName().
@@ -39,7 +40,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NODE_VERSION: 24.15.0
+  NODE_VERSION: 24.22.2
 
 jobs:
   lint:
@@ -56,11 +57,15 @@ jobs:
       - uses: actions/setup-node@1e60f620b9541d16bece96c5465dc8ee9832be0b # v4.0.3
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: yarn
-      - run: yarn
-      - run: yarn validate-electron-version
-      - run: yarn lint
-      - run: yarn validate-changelog
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            app/package-lock.json
+            vendor/*/package-lock.json
+      - run: npm ci
+      - run: npm run validate-electron-version
+      - run: npm run lint
+      - run: npm run validate-changelog
 
   build:
     name: Windows ${{ matrix.arch }}
@@ -87,48 +92,37 @@ jobs:
       - uses: actions/setup-node@1e60f620b9541d16bece96c5465dc8ee9832be0b # v4.0.3
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: yarn
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            app/package-lock.json
+            vendor/*/package-lock.json
       - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0 # v5.3.0
         with:
           python-version: '3.11'
       - name: Install dependencies
-        run: yarn
+        run: npm ci
         env:
           npm_config_arch: ${{ matrix.arch }}
           TARGET_ARCH: ${{ matrix.arch }}
-      # When cross-compiling (arm64 leg on x64 hardware) yarn skips the
-      # target-arch optional dependency on platform grounds; install it
-      # explicitly so build.ts can bundle the native module. Mirrors
-      # upstream's .github/actions/setup-ci-environment.
-      #
-      # Upstream 3.6.7 replaced the `@github/copilot` CLI package with
-      # `@github/copilot-sdk`, whose platform runtimes are published as
-      # `@github/copilot-sdk-<platform>-<arch>`.
-      - name: Install cross-compilation Copilot SDK runtime
-        shell: bash
-        env:
-          TARGET_ARCH: ${{ matrix.arch }}
-        run: |
-          # Yarn 1 checks process.arch, not npm_config_arch, for optional packages.
-          PKG=$(node -p "'@github/copilot-sdk-' + process.platform + '-' + process.env.TARGET_ARCH")
-          VERSION=$(node -e "const pkg = require('./app/node_modules/@github/copilot-sdk/package.json'); const version = pkg.optionalDependencies[process.argv[1]]; if (!version) throw new Error('Unsupported Copilot SDK runtime: ' + process.argv[1]); console.log(version)" "$PKG")
-          if [ ! -d "app/node_modules/$PKG" ]; then
-            echo "Installing ${PKG}@${VERSION} for cross-compilation…"
-            cd app && yarn add --optional --ignore-platform --ignore-scripts "${PKG}@${VERSION}"
-          fi
+      # Under npm, platform-specific optional dependencies (the
+      # @github/copilot-sdk-<platform>-<arch> runtimes) are resolved from
+      # npm_config_arch during `npm ci`, so the yarn-era explicit
+      # cross-compilation install step is no longer needed. Upstream's
+      # ci.yml Windows matrix relies on the same mechanism.
       - name: Build production app (Windows target)
-        run: yarn build:prod
+        run: npm run build:prod
       - name: Prepare testing environment
-        run: yarn test:setup
+        run: npm run test:setup
       # Unit tests run only on x64 to halve CI minutes (matches upstream's
       # ci.yml: "(runner.os == 'Windows' && matrix.arch == 'x64')").
       - name: Run unit tests
         if: matrix.arch == 'x64'
-        run: yarn test:unit
+        run: npm run test:unit
       - name: Run script tests
-        run: yarn test:script
+        run: npm run test:script
       - name: Package Windows installer
-        run: yarn package
+        run: npm run package
       - name: Upload Windows packages
         # `inputs.upload-artifacts` is only populated when this workflow is
         # invoked via workflow_call. On a push / pull_request trigger it is

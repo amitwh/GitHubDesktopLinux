@@ -38,11 +38,11 @@ All four targets are published on every release. Auto-update does not run for th
 
 ```sh
 # Debian / Ubuntu (e.g., Ubuntu 22.04+)
-curl -L https://github.com/amitwh/GitHubDesktopLinux-releases/releases/download/v3.6.7-fork1/GithubDesktopLinux_3.6.7-fork1_amd64.deb \
+curl -L https://github.com/amitwh/GitHubDesktopLinux-releases/releases/download/v4.0.0-fork1/GithubDesktopLinux_4.0.0-fork1_amd64.deb \
   -o /tmp/github-desktop.deb && sudo apt install /tmp/github-desktop.deb
 
 # Portable AppImage
-curl -L https://github.com/amitwh/GitHubDesktopLinux-releases/releases/download/v3.6.7-fork1/GithubDesktopLinux-3.6.7-fork1.AppImage \
+curl -L https://github.com/amitwh/GitHubDesktopLinux-releases/releases/download/v4.0.0-fork1/GithubDesktopLinux-4.0.0-fork1.AppImage \
   -o ~/bin/github-desktop && chmod +x ~/bin/github-desktop
 ```
 
@@ -57,10 +57,10 @@ The fork also ships an **unsigned Windows installer** named **GitHub Desktop Plu
 
 ```powershell
 # Windows x64 (PowerShell)
-curl.exe -L https://github.com/amitwh/GitHubDesktopLinux-releases/releases/download/v3.6.7-fork1/GitHubDesktopPlusSetup-x64.exe -o GitHubDesktopPlusSetup-x64.exe
+curl.exe -L https://github.com/amitwh/GitHubDesktopLinux-releases/releases/download/v4.0.0-fork1/GitHubDesktopPlusSetup-x64.exe -o GitHubDesktopPlusSetup-x64.exe
 
 # Windows ARM64
-curl.exe -L https://github.com/amitwh/GitHubDesktopLinux-releases/releases/download/v3.6.7-fork1/GitHubDesktopPlusSetup-arm64.exe -o GitHubDesktopPlusSetup-arm64.exe
+curl.exe -L https://github.com/amitwh/GitHubDesktopLinux-releases/releases/download/v4.0.0-fork1/GitHubDesktopPlusSetup-arm64.exe -o GitHubDesktopPlusSetup-arm64.exe
 ```
 
 ## What's different from upstream GitHub Desktop?

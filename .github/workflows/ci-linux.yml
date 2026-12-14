@@ -11,7 +11,7 @@ on:
       - linux
 
 env:
-  NODE_VERSION: 24.15.0
+  NODE_VERSION: 24.22.2
 
 jobs:
   lint:
@@ -28,15 +28,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: yarn
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            app/package-lock.json
+            vendor/*/package-lock.json
       - name: Install system dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y libsecret-1-dev libgconf-2-4
-      - run: yarn
-      - run: yarn validate-electron-version
-      - run: yarn lint
-      - run: yarn validate-changelog
+      - run: npm ci
+      - run: npm run validate-electron-version
+      - run: npm run lint
+      - run: npm run validate-changelog
       - name: Ensure a clean working directory
         run: git diff --name-status --exit-code
 
@@ -59,29 +63,33 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: yarn
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            app/package-lock.json
+            vendor/*/package-lock.json
       - name: Install system dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y libsecret-1-dev libgconf-2-4
-      - run: yarn
+      - run: npm ci
       - name: Build production app
-        run: yarn build:prod
+        run: npm run build:prod
         env:
           NODE_OPTIONS: '--max_old_space_size=4096'
       - name: Prepare testing environment
-        run: yarn test:setup
+        run: npm run test:setup
       - name: Run unit tests
-        run: yarn test:unit
+        run: npm run test:unit
       - name: Run script tests
-        run: yarn test:script
+        run: npm run test:script
       - name: Run desktop-trampoline tests
         run: |
           cd vendor/desktop-trampoline
-          yarn install
-          yarn test
+          npm ci
+          npm test
       - name: Package production app (Linux)
-        run: yarn package
+        run: npm run package
       - name: Upload Linux packages
         uses: actions/upload-artifact@v4
         with:
